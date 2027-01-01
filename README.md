@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/home-server-project/.github/main/logo/banner-navy-mid.png" alt="Home Server Project banner">
+  <img src="https://raw.githubusercontent.com/home-server-project/.github/main/logo/banner-download.png" alt="Home Server Project — Download, Install, Deploy">
 </p>
 
 # Home Server Rose
