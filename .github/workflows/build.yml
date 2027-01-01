@@ -635,6 +635,7 @@ jobs:
           release_date="${build_date:0:4}-${build_date:4:2}-${build_date:6:2}"
           release_title="Home Server Rose 10 - ${release_date}"
 
+          # Escape Markdown backticks so Bash only expands the variables.
           cat > /tmp/release-notes.md <<EOF_NOTES
           > [!CAUTION]
           > Home Server Rose is still in development. These images are intended for VM testing, not production or a real home server yet.
@@ -644,27 +645,35 @@ jobs:
           Both product variants at both CPU baselines passed their critical release-health contract. Optional tools may be reported as degraded in the corresponding Actions build summary without blocking an otherwise healthy OS image.
 
           ### Home Server Rose — x86-64-v3
-          Current: `${registry}/home-server-rose:10`
-          Immutable: `${rose_image}`
-          Digest: `${rose_digest}`
+          Current: \`${registry}/home-server-rose:10\`
+          Immutable: \`${rose_image}\`
+          Digest: \`${rose_digest}\`
 
           ### Home Server Rose — x86-64-v2
-          Current: `${registry}/home-server-rose:10-v2`
-          Immutable: `${rose_v2_image}`
-          Digest: `${rose_v2_digest}`
+          Current: \`${registry}/home-server-rose:10-v2\`
+          Immutable: \`${rose_v2_image}\`
+          Digest: \`${rose_v2_digest}\`
 
           ### Home Server Rose HCI — x86-64-v3
-          Current: `${registry}/home-server-rose-hci:10`
-          Immutable: `${hci_image}`
-          Digest: `${hci_digest}`
+          Current: \`${registry}/home-server-rose-hci:10\`
+          Immutable: \`${hci_image}\`
+          Digest: \`${hci_digest}\`
 
           ### Home Server Rose HCI — x86-64-v2
-          Current: `${registry}/home-server-rose-hci:10-v2`
-          Immutable: `${hci_v2_image}`
-          Digest: `${hci_v2_digest}`
+          Current: \`${registry}/home-server-rose-hci:10-v2\`
+          Immutable: \`${hci_v2_image}\`
+          Digest: \`${hci_v2_digest}\`
 
           All four published image digests are signed with the Home Server Project Cosign key.
           EOF_NOTES
+
+          # Require one complete set of image references per variant and CPU baseline.
+          for field in Current Immutable Digest; do
+            if [[ "$(grep -Ec "^${field}: "'`[^`[:space:]]+`$' /tmp/release-notes.md)" != 4 ]]; then
+              echo "::error::Incomplete ${field} values in release notes"
+              exit 1
+            fi
+          done
 
           if gh release view "${release_tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release edit "${release_tag}" \
