@@ -1,0 +1,7 @@
+[Main]
+Product=Home Server Rose
+Version=10
+IsFinal=True
+UUID=rose-10.x86_64
+Variant=Installer
+BugURL=https://github.com/home-server-project/home-server-rose/issues

@@ -401,19 +401,11 @@ builds
 
 Deploy actual Quadlets including Jellyfin and validate permissions, SELinux, bind mounts, networking, mergerfs-backed media paths, `/dev/dri` device passthrough, and real Intel/AMD hardware transcoding using the container-provided media userspace stack.
 
-## 13. Installer direction
+## 13. Installer validation
 
-Installer/builder work belongs under the Home Server Project as a separate reusable repository/template.
+The [online installer](../installer/README.md) lives in this repository. A manual ISO build serves both Rose editions and both CPU baselines. The user selects the image during installation.
 
-Expected later workflow:
-
-1. choose Home Server Rose or HCI
-2. build installer ISO
-3. write USB
-4. disconnect disks that must not be touched
-5. install to the target OS drive
-6. boot and configure local storage/network
-7. deploy Quadlets
+Start with disposable VMs. Verify network recovery, disk selection, account creation and the installed bootc tracking reference for each image. Keep bare-metal testing for a later trial with unrelated disks disconnected.
 
 ## 14. Production trial safety
 
