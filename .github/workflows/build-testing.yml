@@ -5,9 +5,11 @@ on:
   push:
     branches: [testing]
     paths-ignore:
-      - '**/README.md'
-      - 'docs/**'
-      - 'THIRD_PARTY_NOTICES.md'
+      - '**/*.md'
+      - '**/*.mdx'
+      - '**/*.rst'
+      - '**/*.adoc'
+      - '**/docs/**'
   workflow_dispatch:
   schedule:
     - cron: '30 14 * * *'

@@ -5,9 +5,11 @@ on:
   pull_request:
     branches: [main]
     paths-ignore:
-      - '**/README.md'
-      - 'docs/**'
-      - 'THIRD_PARTY_NOTICES.md'
+      - '**/*.md'
+      - '**/*.mdx'
+      - '**/*.rst'
+      - '**/*.adoc'
+      - '**/docs/**'
   workflow_dispatch:
   schedule:
     - cron: '30 15 * * 5'
