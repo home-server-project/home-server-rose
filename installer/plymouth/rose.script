@@ -1,0 +1,19 @@
+# Installer-only logo on the navy background.
+Window.SetBackgroundTopColor(0.035, 0.055, 0.075);
+Window.SetBackgroundBottomColor(0.035, 0.055, 0.075);
+
+logo.image = Image("logo.png");
+logo.image = logo.image.Scale(320, 320);
+logo.sprite = Sprite(logo.image);
+
+# Recenter when the display becomes available or its dimensions change.
+fun refresh_callback ()
+{
+    logo.sprite.SetPosition(
+        Window.GetX() + (Window.GetWidth() - logo.image.GetWidth()) / 2,
+        Window.GetY() + (Window.GetHeight() - logo.image.GetHeight()) / 2,
+        0);
+}
+
+refresh_callback();
+Plymouth.SetRefreshFunction(refresh_callback);

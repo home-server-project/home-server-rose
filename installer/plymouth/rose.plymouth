@@ -1,0 +1,11 @@
+[Plymouth Theme]
+Name=Rose Installer
+Description=Rose installer boot logo
+ModuleName=script
+
+[script]
+# Plymouth's initrd population also uses these to include the text fonts.
+Font=Sans 16
+TitleFont=Sans Bold 36
+ImageDir=/usr/share/plymouth/themes/rose
+ScriptFile=/usr/share/plymouth/themes/rose/rose.script

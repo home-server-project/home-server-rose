@@ -1,0 +1,629 @@
+diff --git a/src/components/AnacondaWizard.jsx b/src/components/AnacondaWizard.jsx
+index 766418b..74cd36a 100644
+--- a/src/components/AnacondaWizard.jsx
++++ b/src/components/AnacondaWizard.jsx
+@@ -16,7 +16,7 @@ import { AnacondaPage } from "./AnacondaPage.jsx";
+ import { AnacondaWizardFooter } from "./AnacondaWizardFooter.jsx";
+ import { getSteps } from "./steps.js";
+
+-export const AnacondaWizard = ({ currentStepId, dispatch, isFetching, onCritFail, setCurrentStepId, showStorage }) => {
++export const AnacondaWizard = ({ currentStepId, dispatch, isFetching, onCritFail, setCurrentStepId, setShowStorage, showStorage }) => {
+     // The Form should be disabled while backend checks are in progress
+     // or the page initialization is in progress
+     const [isFormDisabled, setIsFormDisabled] = useState(false);
+@@ -35,6 +35,7 @@ export const AnacondaWizard = ({ currentStepId, dispatch, isFetching, onCritFail
+         onCritFail,
+         setIsFormDisabled,
+         setIsFormValid,
++        setShowStorage,
+     };
+
+     const stepsOrder = getSteps(userInterfaceConfig, { isBootIso, payloadType, storageScenarioId });
+diff --git a/src/components/app.jsx b/src/components/app.jsx
+index 6f0040b..577ea3d 100644
+--- a/src/components/app.jsx
++++ b/src/components/app.jsx
+@@ -88,7 +88,7 @@ export const Application = ({ conf, dispatch, isFetching, onCritFail, osRelease,
+                 <AnacondaHeader
+                   currentStepId={currentStepId}
+                   dispatch={dispatch}
+-                  title={title}
++                  title={cockpit.format(_("$0 installation"), "Home Server Rose 10")}
+                   reportLinkURL={reportLinkURL}
+                   onCritFail={onCritFail}
+                   showStorage={showStorage}
+@@ -103,6 +103,7 @@ export const Application = ({ conf, dispatch, isFetching, onCritFail, osRelease,
+               dispatch={dispatch}
+               conf={conf}
+               setCurrentStepId={setCurrentStepId}
++              setShowStorage={setShowStorage}
+               showStorage={showStorage}
+             />
+         </>
+diff --git a/src/components/review/ReviewConfiguration.jsx b/src/components/review/ReviewConfiguration.jsx
+index c67aeae..0978b33 100644
+--- a/src/components/review/ReviewConfiguration.jsx
++++ b/src/components/review/ReviewConfiguration.jsx
+@@ -32,6 +32,7 @@ import {
+     useRequiredSize,
+ } from "../../hooks/Storage.jsx";
+
++import { selectedImage } from "../rose/RoseEdition.jsx";
+ import { AnacondaWizardFooter } from "../AnacondaWizardFooter.jsx";
+ import { useScenario } from "../storage/installation-method/InstallationScenario.jsx";
+ import { ReviewDescriptionListItem } from "./Common.jsx";
+@@ -169,6 +170,11 @@ export const ReviewConfiguration = ({ setIsFormValid, setStepNotification }) =>
+                           term={_("Operating system")}
+                           description={osRelease.PRETTY_NAME}
+                         />
++                        <ReviewDescriptionListItem
++                          id={`${SCREEN_ID}-rose-image`}
++                          term={_("Image")}
++                          description={selectedImage()}
++                        />
+                     </ReviewDescriptionList>
+                 </ReviewDescriptionList>
+             </FlexItem>
+diff --git a/src/components/steps.js b/src/components/steps.js
+index 13303d2..16867c9 100644
+--- a/src/components/steps.js
++++ b/src/components/steps.js
+@@ -9,8 +9,9 @@ import { debug } from "../helpers/log.js";
+ import { Page as PageDateAndTime } from "./datetime/index.js";
+ import { Page as PageProgress } from "./installation/index.js";
+ import { Page as PageInstallationLanguage } from "./localization/index.js";
++import { Page as PageNetworkConfiguration } from "./network/index.js";
+ import { Page as PageReviewConfiguration } from "./review/index.js";
+-import { Page as PageSoftwareSelection } from "./software/index.js";
++import { EditionPage } from "./rose/RoseEdition.jsx";
+ import { Page as PageInstallationMethod } from "./storage/installation-method/index.js";
+ import { Page as PageMountPointMapping } from "./storage/mount-point-mapping/index.js";
+ import { Page as PageStorageConfiguration } from "./storage/storage-configuration/index.js";
+@@ -23,8 +24,9 @@ export const getSteps = (userInterfaceConfig, args) => {
+     const hiddenScreens = userInterfaceConfig.hidden_webui_pages || [];
+     const stepsOrder = [
+         new PageInstallationLanguage(args),
++        new PageNetworkConfiguration(args),
+         new PageDateAndTime(args),
+-        new PageSoftwareSelection(args),
++        new EditionPage(args),
+         new PageInstallationMethod(args),
+         new PageStorageConfiguration(args),
+         {
+diff --git a/src/components/storage/cockpit-storage-integration/CockpitStorageIntegration.jsx b/src/components/storage/cockpit-storage-integration/CockpitStorageIntegration.jsx
+index 64c1287..f723ad0 100644
+--- a/src/components/storage/cockpit-storage-integration/CockpitStorageIntegration.jsx
++++ b/src/components/storage/cockpit-storage-integration/CockpitStorageIntegration.jsx
+@@ -170,7 +170,8 @@ export const CockpitStorageIntegration = ({
+     );
+ };
+
+-export const ModifyStorage = ({ currentStepId, setShowStorage }) => {
++// Share the upstream editor launch context with the installation-method choice.
++export const useStorageEditorLauncher = (setShowStorage) => {
+     const targetSystemRoot = useContext(TargetSystemRootContext);
+     const { diskSelection } = useContext(StorageContext);
+     const devices = useOriginalDevices();
+@@ -185,16 +186,21 @@ export const ModifyStorage = ({ currentStepId, setShowStorage }) => {
+         efi: isEfi,
+         mount_point_prefix: targetSystemRoot,
+     });
++    return () => {
++        window.sessionStorage.setItem("cockpit_anaconda", cockpitAnaconda);
++        setShowStorage(true);
++    };
++};
++
++export const ModifyStorage = ({ currentStepId, setShowStorage }) => {
++    const launchStorageEditor = useStorageEditorLauncher(setShowStorage);
+     // Allow to modify storage only when we are in the scenario selection page
+     const isAriaDisabled = currentStepId !== "anaconda-screen-method";
+     const item = (
+         <DropdownItem
+           id="modify-storage"
+           isAriaDisabled={isAriaDisabled}
+-          onClick={() => {
+-              window.sessionStorage.setItem("cockpit_anaconda", cockpitAnaconda);
+-              setShowStorage(true);
+-          }}
++          onClick={launchStorageEditor}
+         >
+             {_("Launch storage editor")}
+         </DropdownItem>
+diff --git a/src/components/storage/cockpit-storage-integration/CockpitStorageIntegrationSidebar.jsx b/src/components/storage/cockpit-storage-integration/CockpitStorageIntegrationSidebar.jsx
+index a27c3fd..1dd826b 100644
+--- a/src/components/storage/cockpit-storage-integration/CockpitStorageIntegrationSidebar.jsx
++++ b/src/components/storage/cockpit-storage-integration/CockpitStorageIntegrationSidebar.jsx
+@@ -77,7 +77,7 @@ export const ModifyStorageSideBar = () => {
+                             <Title headingLevel="h3" size="lg">{_("Requirements")}</Title>
+                             <Content>
+                                 <Content component="p" className={idPrefix + "-requirements-hint"}>
+-                                    {cockpit.format(_("Fedora linux requires at least $0 of disk space."), cockpit.format_bytes(requiredSize))}
++                                    {cockpit.format(_("Home Server Rose requires at least $0 of disk space."), cockpit.format_bytes(requiredSize))}
+                                 </Content>
+                                 <Content component="p" className={idPrefix + "-requirements-hint-detail"}>
+                                     {_("You can either free up enough space here and let the installer handle the rest or manually set up partitions.")}
+diff --git a/src/components/storage/installation-method/InstallationMethod.jsx b/src/components/storage/installation-method/InstallationMethod.jsx
+index 34fe79a..86ef439 100644
+--- a/src/components/storage/installation-method/InstallationMethod.jsx
++++ b/src/components/storage/installation-method/InstallationMethod.jsx
+@@ -26,7 +26,6 @@ import {
+
+ import { AnacondaWizardFooter } from "../../AnacondaWizardFooter.jsx";
+ import { createWarningNotification } from "../Common.jsx";
+-import { scenarios } from "../scenarios/index.js";
+ import { InstallationDestination } from "./InstallationDestination.jsx";
+ import { InstallationScenario } from "./InstallationScenario.jsx";
+ import { ReclaimSpaceModal } from "./ReclaimSpaceModal.jsx";
+@@ -43,6 +42,7 @@ export const InstallationMethod = ({
+     onCritFail,
+     setIsFormDisabled,
+     setIsFormValid,
++    setShowStorage,
+     setStepNotification,
+ }) => {
+     const [isReclaimSpaceCheckboxChecked, setIsReclaimSpaceCheckboxChecked] = useState();
+@@ -88,13 +88,14 @@ export const InstallationMethod = ({
+                   isFormDisabled={isFormDisabled}
+                   onCritFail={onCritFail}
+                   setIsScenarioValid={setIsScenarioValid}
++                  setShowStorage={setShowStorage}
+                 />
+             </DialogsContext.Provider>
+         </Form>
+     );
+ };
+
+-const CustomFooter = ({ isFormDisabled, isReclaimSpaceCheckboxChecked, setStepNotification }) => {
++const CustomFooter = ({ isFormDisabled, setStepNotification }) => {
+     const [isReclaimSpaceModalOpen, setIsReclaimSpaceModalOpen] = useState(false);
+     const [isNextClicked, setIsNextClicked] = useState(false);
+     const { goToNextStep } = useWizardContext();
+@@ -117,39 +118,34 @@ const CustomFooter = ({ isFormDisabled, isReclaimSpaceCheckboxChecked, setStepNo
+             setNewPartitioning(partitioning.path);
+             setIsNextClicked(true);
+         } else {
+-            const part = await getNewPartitioning({
+-                currentPartitioning: partitioning,
+-                homeReuseOptions,
+-                method,
+-                storageScenarioId,
+-            });
+-            setNewPartitioning(part);
+-
+-            const scenarioSupportsReclaimSpace = scenarios.find(sc => sc.id === storageScenarioId)?.canReclaimSpace;
+-            const willShowReclaimSpaceModal = scenarioSupportsReclaimSpace && isReclaimSpaceCheckboxChecked;
+-
+-            if (willShowReclaimSpaceModal) {
+-                setIsReclaimSpaceModalOpen(true);
+-            } else if (storageScenarioId !== "home-reuse") {
+-                setIsNextClicked(true);
+-            } else {
+-                // If partitioning was already applied, proceed to next step
+-                if (partitioningApplied) {
+-                    setPartitioningApplied(false);
+-                    setStepNotification();
+-                    goToNextStep();
+-                    setIsFormDisabled(false);
+-                    return;
+-                }
+-
+-                setIsFormDisabled(true);
+-                const step = SCREEN_ID;
++            // A second Next confirms the upstream storage validation warning.
++            if (partitioningApplied) {
++                setPartitioningApplied(false);
++                setStepNotification();
++                goToNextStep();
++                setIsFormDisabled(false);
++                return;
++            }
++
++            setIsFormDisabled(true);
++            const step = SCREEN_ID;
++            const onFail = ex => {
++                setIsFormDisabled(false);
++                setPartitioningApplied(false);
++                setStepNotification({ step, ...ex });
++            };
++
++            try {
++                const part = await getNewPartitioning({
++                    currentPartitioning: partitioning,
++                    homeReuseOptions,
++                    method,
++                    storageScenarioId,
++                });
++                setNewPartitioning(part);
++
+                 await applyStorage({
+-                    onFail: ex => {
+-                        setIsFormDisabled(false);
+-                        setPartitioningApplied(false);
+-                        setStepNotification({ step, ...ex });
+-                    },
++                    onFail,
+                     onSuccess: (validationReport) => {
+                         const warningNotification = createWarningNotification(validationReport, step);
+
+@@ -163,6 +159,8 @@ const CustomFooter = ({ isFormDisabled, isReclaimSpaceCheckboxChecked, setStepNo
+                     },
+                     partitioning: part,
+                 });
++            } catch (ex) {
++                onFail({ message: ex.message || String(ex) });
+             }
+         }
+     };
+diff --git a/src/components/storage/installation-method/InstallationScenario.jsx b/src/components/storage/installation-method/InstallationScenario.jsx
+index 5fa2e58..55a8325 100644
+--- a/src/components/storage/installation-method/InstallationScenario.jsx
++++ b/src/components/storage/installation-method/InstallationScenario.jsx
+@@ -25,12 +25,15 @@ import {
+ } from "../../../hooks/Storage.jsx";
+
+ import { StorageReview } from "../../review/StorageReview.jsx";
++import { useStorageEditorLauncher } from "../cockpit-storage-integration/CockpitStorageIntegration.jsx";
+ import { scenarios, useScenariosAvailability } from "../scenarios/index.js";
+ import { EncryptedDevices } from "./EncryptedDevices.jsx";
+
+ import "./InstallationScenario.scss";
+
+ const _ = cockpit.gettext;
++const manualScenarios = ["use-configured-storage", "mount-point-mapping"];
++const getAutomaticScenarios = () => scenarios.filter(scenario => scenario.id === "erase-all");
+
+ export const useScenario = () => {
+     const { storageScenarioId } = useContext(StorageContext);
+@@ -47,8 +50,10 @@ const InstallationScenarioSelector = ({
+     dispatch,
+     idPrefix,
+     isFormDisabled,
++    setShowStorage,
+ }) => {
+-    const { appliedPartitioning, storageScenarioId } = useContext(StorageContext);
++    const launchStorageEditor = useStorageEditorLauncher(setShowStorage);
++    const { appliedPartitioning, diskSelection, storageScenarioId } = useContext(StorageContext);
+     const scenarioAvailability = useScenariosAvailability();
+     const scenarioAvailabilityLoading = scenarioAvailability === undefined;
+
+@@ -65,18 +70,17 @@ const InstallationScenarioSelector = ({
+             return;
+         }
+
+-        if (storageScenarioId && !scenarioAvailability[storageScenarioId].hidden && scenarioAvailability[storageScenarioId].available) {
++        if ((storageScenarioId === "erase-all" || manualScenarios.includes(storageScenarioId)) &&
++            !scenarioAvailability[storageScenarioId].hidden && scenarioAvailability[storageScenarioId].available) {
+             selectedScenarioId = storageScenarioId;
+         } else {
+-            selectedScenarioId = scenarios.find(scenario => (
++            selectedScenarioId = getAutomaticScenarios().find(scenario => (
+                 scenarioAvailability[scenario.id].available &&
+                 !scenarioAvailability[scenario.id].hidden
+             ))?.id;
+         }
+
+-        if (selectedScenarioId) {
+-            dispatch(setStorageScenarioAction(selectedScenarioId));
+-        }
++        dispatch(setStorageScenarioAction(selectedScenarioId || ""));
+     }, [appliedPartitioning, dispatch, scenarioAvailability, scenarioAvailabilityLoading, storageScenarioId]);
+
+     const onScenarioToggled = (scenarioId) => {
+@@ -87,7 +91,7 @@ const InstallationScenarioSelector = ({
+         return null;
+     }
+
+-    const scenarioItems = scenarios.filter(scenario => !scenarioAvailability[scenario.id].hidden).map(scenario => (
++    const scenarioItems = getAutomaticScenarios().filter(scenario => !scenarioAvailability[scenario.id].hidden).map(scenario => (
+         <Radio
+           className={idPrefix + "-scenario"}
+           key={scenario.id}
+@@ -112,7 +116,23 @@ const InstallationScenarioSelector = ({
+           } />
+     ));
+
+-    return scenarioItems;
++    return (
++        <>
++            {scenarioItems}
++            <Radio
++              className={idPrefix + "-scenario"}
++              id={idPrefix + "-scenario-manual"}
++              value="manual"
++              name={idPrefix + "-scenario"}
++              label={_("Manual partitioning")}
++              description={_("Create or modify partitions using the storage editor.")}
++              isDisabled={isFormDisabled || diskSelection.selectedDisks.length === 0}
++              isChecked={manualScenarios.includes(storageScenarioId)}
++              onChange={launchStorageEditor}
++              body={storageScenarioId === "use-configured-storage" && <StorageReview />}
++            />
++        </>
++    );
+ };
+
+ export const InstallationScenario = ({
+@@ -121,6 +141,7 @@ export const InstallationScenario = ({
+     isFirstScreen,
+     isFormDisabled,
+     setIsScenarioValid,
++    setShowStorage,
+ }) => {
+     const headingLevel = isFirstScreen ? "h3" : "h2";
+     const { diskSelection, storageScenarioId } = useContext(StorageContext);
+@@ -141,7 +162,7 @@ export const InstallationScenario = ({
+         setIsScenarioValid(!!storageScenarioId);
+     }, [storageScenarioId, setIsScenarioValid]);
+
+-    if (noScenariosAvailable && !showLuksUnlock) {
++    if (noScenariosAvailable && !showLuksUnlock && diskSelection.selectedDisks.length === 0) {
+         return null;
+     }
+
+@@ -162,6 +183,7 @@ export const InstallationScenario = ({
+                   dispatch={dispatch}
+                   idPrefix={idPrefix}
+                   isFormDisabled={isFormDisabled}
++                  setShowStorage={setShowStorage}
+                 />
+             </FormGroup>
+         </FormSection>
+diff --git a/src/components/storage/scenarios/index.js b/src/components/storage/scenarios/index.js
+index ace938f..b7ef956 100644
+--- a/src/components/storage/scenarios/index.js
++++ b/src/components/storage/scenarios/index.js
+@@ -11,8 +11,7 @@ import { scenario as scenarioConfiguredStorage } from "./use-configured-storage/
+ import { scenario as scenarioUseFreeSpace } from "./use-free-space/index.js";
+
+ export const useScenariosAvailability = () => {
+-    const scenarioReinstallFedoraAvailability = scenarioReinstallFedora.getAvailability();
+-    const scenarioUseFreeSpaceAvailability = scenarioUseFreeSpace.getAvailability();
++    // Home Server Rose never evaluates Fedora reinstall/home-reuse or free-space hooks.
+     const scenarioEraseAllAvailability = scenarioEraseAll.getAvailability();
+     const scenarioMountPointMappingAvailability = scenarioMountPointMapping.getAvailability();
+     const scenarioConfiguredStorageAvailability = scenarioConfiguredStorage.getAvailability();
+@@ -23,15 +22,11 @@ export const useScenariosAvailability = () => {
+             [scenarioConfiguredStorage.id]: scenarioConfiguredStorageAvailability,
+             [scenarioEraseAll.id]: scenarioEraseAllAvailability,
+             [scenarioMountPointMapping.id]: scenarioMountPointMappingAvailability,
+-            [scenarioReinstallFedora.id]: scenarioReinstallFedoraAvailability,
+-            [scenarioUseFreeSpace.id]: scenarioUseFreeSpaceAvailability,
+         });
+     }, [
+         scenarioConfiguredStorageAvailability,
+         scenarioEraseAllAvailability,
+         scenarioMountPointMappingAvailability,
+-        scenarioReinstallFedoraAvailability,
+-        scenarioUseFreeSpaceAvailability,
+     ]);
+
+     if (Object.values(scenarioAvailability || {}).some(value => value === undefined)) {
+diff --git a/src/components/users/Accounts.jsx b/src/components/users/Accounts.jsx
+index bd3ec40..b6a209f 100644
+--- a/src/components/users/Accounts.jsx
++++ b/src/components/users/Accounts.jsx
+@@ -7,8 +7,7 @@ import cockpit from "cockpit";
+
+ import { debounce } from "throttle-debounce";
+
+-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+-import { Checkbox } from "@patternfly/react-core/dist/esm/components/Checkbox/index.js";
++import React, { useContext, useEffect, useMemo, useState } from "react";
+ import { Form, FormGroup, FormHelperText, FormSection } from "@patternfly/react-core/dist/esm/components/Form/index.js";
+ import { HelperText, HelperTextItem } from "@patternfly/react-core/dist/esm/components/HelperText/index.js";
+ import { InputGroup } from "@patternfly/react-core/dist/esm/components/InputGroup/index.js";
+@@ -30,7 +29,7 @@ import {
+ import { RuntimeContext, UsersContext } from "../../contexts/Common.jsx";
+
+ import { AnacondaWizardFooter } from "../AnacondaWizardFooter.jsx";
+-import { PasswordFormFields, ruleLength } from "../Password.jsx";
++import { PasswordFormFields } from "../Password.jsx";
+
+ import "./Accounts.scss";
+
+@@ -80,9 +79,10 @@ const CreateAccount = ({
+     const [password, setPassword] = useState(accounts.password);
+     const [confirmPassword, setConfirmPassword] = useState(accounts.confirmPassword);
+     const [isPasswordValid, setIsPasswordValid] = useState(false);
+-    const passwordPolicy = useContext(RuntimeContext).passwordPolicies.user;
++    // Show strength feedback while accepting any nonempty, confirmed passphrase.
++    const policy = useContext(RuntimeContext).passwordPolicies.user;
++    const passwordPolicy = useMemo(() => ({ ...policy, "is-strict": cockpit.variant("b", false) }), [policy]);
+     const [guessingUserName, setGuessingUserName] = useState(false);
+-    const [skipAccountCreation, setSkipAccountCreation] = useState(accounts.skipAccountCreation);
+
+     useEffect(() => {
+         debounce(300, () => setCheckUserName(userName))();
+@@ -94,10 +94,12 @@ const CreateAccount = ({
+
+     useEffect(() => {
+         setIsUserValid(
+-            (isPasswordValid !== false && isUserNameValid !== false && isFullNameValid !== false) ||
+-            skipAccountCreation
++            userName.length > 0 && userName === checkUserName && isUserNameValid === true &&
++            fullName === checkFullName && isFullNameValid !== false &&
++            password.length > 0 && password === confirmPassword && !!isPasswordValid
+         );
+-    }, [skipAccountCreation, setIsUserValid, isPasswordValid, isUserNameValid, isFullNameValid]);
++    }, [setIsUserValid, userName, checkUserName, isUserNameValid, fullName, checkFullName,
++        isFullNameValid, password, confirmPassword, isPasswordValid]);
+
+     useEffect(() => {
+         let valid = true;
+@@ -139,19 +141,18 @@ const CreateAccount = ({
+           confirmPassword={confirmPassword}
+           setConfirmPassword={setConfirmPassword}
+           confirmPasswordLabel={_("Confirm passphrase")}
+-          rules={[ruleLength]}
++          rules={[]}
+           setIsValid={setIsPasswordValid}
+         />
+     );
+
+     useEffect(() => {
+-        setAccounts({ confirmPassword, fullName, password, skipAccountCreation, userName });
++        setAccounts({ confirmPassword, fullName, password, userName });
+     }, [
+         confirmPassword,
+         fullName,
+         password,
+         setAccounts,
+-        skipAccountCreation,
+         userName,
+     ]);
+
+@@ -159,22 +160,10 @@ const CreateAccount = ({
+     const userNameValidated = getValidatedVariant(isUserNameValid);
+     const fullNameValidated = getValidatedVariant(isFullNameValid);
+
+-    const userAccountCheckbox = content => (
+-        <Checkbox
+-          id={idPrefix + "-set-user-account"}
+-          label={_("Use local account")}
+-          isChecked={!skipAccountCreation}
+-          onChange={(_event, enable) => {
+-              setSkipAccountCreation(!enable);
+-          }}
+-          body={content}
+-        />
+-    );
+-
+     const userFormBody = (
+         <>
+             <FormSection>
+-                {_("A standard user account with admin access for making system-wide changes.")}
++                {_("Choose your administrator login. Root login is disabled.")}
+                 <FormGroup
+                   label={_("Full name")}
+                   fieldId={idPrefix + "-full-name"}
+@@ -238,77 +227,7 @@ const CreateAccount = ({
+         <FormSection
+           title={_("Create account")}
+         >
+-            {userAccountCheckbox(
+-                !skipAccountCreation ? userFormBody : null
+-            )}
+-        </FormSection>
+-    );
+-};
+-
+-const RootAccount = ({
+-    idPrefix,
+-    setAccounts,
+-    setIsRootValid,
+-}) => {
+-    const accounts = useContext(UsersContext);
+-    const [password, setPassword] = useState(accounts.rootPassword);
+-    const [confirmPassword, setConfirmPassword] = useState(accounts.rootConfirmPassword);
+-    const [isPasswordValid, setIsPasswordValid] = useState(false);
+-    const isRootAccountEnabled = accounts.isRootEnabled;
+-    const passwordPolicy = useContext(RuntimeContext).passwordPolicies.root;
+-    const passwordRef = useRef();
+-
+-    useEffect(() => {
+-        setIsRootValid(isPasswordValid || !isRootAccountEnabled);
+-    }, [setIsRootValid, isPasswordValid, isRootAccountEnabled]);
+-
+-    useEffect(() => {
+-        if (isRootAccountEnabled) {
+-            // When the user is enabling root account, we want to focus the password field
+-            setTimeout(() => {
+-                if (passwordRef.current) {
+-                    passwordRef.current.focus();
+-                }
+-            }, 100);
+-        }
+-    }, [isRootAccountEnabled]);
+-
+-    const rootAccountCheckbox = content => (
+-        <Checkbox
+-          id={idPrefix + "-enable-root-account"}
+-          label={_("Enable root account")}
+-          isChecked={isRootAccountEnabled}
+-          onChange={(_event, enable) => setAccounts({ isRootEnabled: enable })}
+-          body={content}
+-        />
+-    );
+-
+-    const passphraseForm = (
+-        <PasswordFormFields
+-          idPrefix={idPrefix}
+-          policy={passwordPolicy}
+-          password={password}
+-          passwordRef={passwordRef}
+-          setPassword={setPassword}
+-          passwordLabel={_("Passphrase")}
+-          confirmPassword={confirmPassword}
+-          sectionDescription={_("For better security, avoid using the root account directly. Instead, use the local account above to manage the system.")}
+-          setConfirmPassword={setConfirmPassword}
+-          confirmPasswordLabel={_("Confirm passphrase")}
+-          rules={[ruleLength]}
+-          setIsValid={setIsPasswordValid}
+-        />
+-    );
+-
+-    useEffect(() => {
+-        setAccounts({ rootConfirmPassword: confirmPassword, rootPassword: password });
+-    }, [setAccounts, password, confirmPassword]);
+-
+-    return (
+-        <FormSection
+-          title={_("System")}
+-        >
+-            {rootAccountCheckbox(isRootAccountEnabled ? passphraseForm : null)}
++            {userFormBody}
+         </FormSection>
+     );
+ };
+@@ -318,28 +237,8 @@ export const Accounts = ({
+     idPrefix,
+     setIsFormValid,
+ }) => {
+-    const [isUserValid, setIsUserValid] = useState();
+-    const [isRootValid, setIsRootValid] = useState();
+-    const accounts = useContext(UsersContext);
+     const setAccounts = useMemo(() => args => dispatch(setUsersAction(args)), [dispatch]);
+
+-    useEffect(() => {
+-        const skipRootCreation = !accounts.isRootEnabled;
+-        const skipAccountCreation = accounts.skipAccountCreation;
+-
+-        setIsFormValid(
+-            (skipAccountCreation || isUserValid) &&
+-            (skipRootCreation || isRootValid) &&
+-            !(skipRootCreation && skipAccountCreation)
+-        );
+-    }, [
+-        accounts.isRootEnabled,
+-        accounts.skipAccountCreation,
+-        isRootValid,
+-        isUserValid,
+-        setIsFormValid,
+-    ]);
+-
+     // Display custom footer
+     const getFooter = useMemo(() => <CustomFooter />, []);
+     useWizardFooter(getFooter);
+@@ -351,12 +250,7 @@ export const Accounts = ({
+         >
+             <CreateAccount
+               idPrefix={idPrefix + "-create-account"}
+-              setIsUserValid={setIsUserValid}
+-              setAccounts={setAccounts}
+-            />
+-            <RootAccount
+-              idPrefix={idPrefix + "-root-account"}
+-              setIsRootValid={setIsRootValid}
++              setIsUserValid={setIsFormValid}
+               setAccounts={setAccounts}
+             />
+         </Form>
+@@ -372,7 +266,6 @@ const CustomFooter = () => {
+
+     return (
+         <AnacondaWizardFooter
+-          footerHelperText={(!accounts.isRootEnabled && accounts.skipAccountCreation) ? _("You have to enable the root account or create a local user account to proceed.") : null}
+           onNext={onNext}
+         />
+     );

@@ -14,6 +14,15 @@
 
 Home Server Rose is an independent Home Server Project **bootc** server image built on [Home Server Base 10](https://github.com/home-server-project/home-server-base-10), with a focused home-server tooling and configuration layer added on top.
 
+## Install Rose in a VM
+
+The [online installer](installer/README.md) downloads a stable Rose or Rose HCI image from GitHub Container Registry. Use a disposable x86-64 VM with Internet access and a blank virtual disk. **Use entire disk erases the selected disk.**
+
+1. Download the ISO and checksum from a successful [ISO workflow run](https://github.com/home-server-project/home-server-rose/actions/workflows/iso.yml) and [verify the download](installer/README.md#verify-and-boot).
+2. Boot the ISO, configure networking and select the edition and CPU baseline from the table below. Choose HCI if Rose will host virtual machines.
+3. Select the installation disk and create your own administrator username and passphrase. Check the account and disk on the review screen before installing.
+4. Eject the ISO, reboot and sign in at the console with the credentials you chose.
+
 ## Foundation
 
 Rose uses the following image chain:
@@ -86,7 +95,7 @@ The project deliberately does **not** include Docker/Moby, ZFS or NVIDIA support
 
 Home Server Rose follows the passwordless administrator pattern used by Fedora CoreOS/uCore. Users in the standard `wheel` group can use `sudo` without an additional password prompt.
 
-No passwords or machine-specific credentials are baked into the image.
+The installer creates your account in `wheel` and locks root. There is no default username, shared password or mandatory first-login password reset.
 
 The system uses a fixed **4 GiB zram swap device** and does not require a disk swap partition.
 
