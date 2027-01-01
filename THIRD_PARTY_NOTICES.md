@@ -18,7 +18,7 @@ home-server hardware enablement; comments were adjusted for this project.
 
 UPSide and VirtUI Manager are consumed as verified RPM artifacts from:
 
-https://github.com/home-server-project/home-server-packages
+https://github.com/home-server-project/packages
 
 That repository owns their upstream source tracking, package builds, validation, licenses, and
 published package artifacts. Home Server Rose resolves the stable package artifacts to exact digests

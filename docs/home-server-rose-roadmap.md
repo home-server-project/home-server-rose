@@ -177,7 +177,7 @@ Intended on both images:
 - PowerTOP
 - NUT utilities
 
-UPSide and Superfile are consumed as verified RPM artifacts from [Home Server Packages](https://github.com/home-server-project/home-server-packages). Rose does not build or version-manage them from upstream source.
+UPSide and Superfile are consumed as verified RPM artifacts from [Home Server Packages](https://github.com/home-server-project/packages). Rose does not build or version-manage them from upstream source.
 
 ## 5. zram / swap policy
 
@@ -206,7 +206,7 @@ HCI receives the exact same Home Server layer plus:
 - VirtUI Manager
 - direct noVNC/websockify/console dependencies where required
 
-VirtUI Manager is consumed only by Home Server Rose HCI from the verified `virtui-manager:stable` artifact published by [Home Server Packages](https://github.com/home-server-project/home-server-packages). Rose no longer carries a local VirtUI RPM spec, source build, or private dependency-resolution logic.
+VirtUI Manager is consumed only by Home Server Rose HCI from the verified `virtui-manager:stable` artifact published by [Home Server Packages](https://github.com/home-server-project/packages). Rose no longer carries a local VirtUI RPM spec, source build, or private dependency-resolution logic.
 
 Do not carry uBlue's Fedora-specific `ublue-os-libvirt-workarounds` package unless Alma testing proves an equivalent workaround is genuinely required. Alma's current libvirt packaging does require the equivalent sysusers declarations for `libvirt` and `libvirtdbus`; Home Server Rose HCI carries those declarations directly rather than importing the uBlue package.
 
@@ -435,7 +435,7 @@ Clonezilla remains an additional backup option.
 
 - Universal Blue uCore: https://github.com/ublue-os/ucore
 - Home Server Gina: https://github.com/home-server-project/home-server-gina
-- Home Server Packages: https://github.com/home-server-project/home-server-packages
+- Home Server Packages: https://github.com/home-server-project/packages
 - AlmaLinux bootc images: https://github.com/AlmaLinux/bootc-images
 
 ## 16. Short definition

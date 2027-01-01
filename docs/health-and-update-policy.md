@@ -8,7 +8,7 @@ Home Server Rose consumes the moving Home Server Base 10 channels: `:stable` for
 
 Normal x86-64-v3 Rose builds follow the latest stable upstream mergerfs GitHub release and its EL10 x86_64 RPM, verifying the upstream-published SHA-256 digest before installation. x86-64-v2 builds consume the separately built, validated and digest-resolved `mergerfs:stable-v2` artifact from Home Server Packages. `build_files/software.env` keeps the upstream mergerfs emergency pin only for the normal upstream path.
 
-UPSide and VirtUI Manager are not built from upstream source in this repository. They are consumed from the verified `:stable` artifacts published by [Home Server Packages](https://github.com/home-server-project/home-server-packages).
+UPSide and VirtUI Manager are not built from upstream source in this repository. They are consumed from the verified `:stable` artifacts published by [Home Server Packages](https://github.com/home-server-project/packages).
 
 Each Rose image build resolves those moving stable package artifacts to exact immutable digests before composition. Home Server Packages owns their upstream release tracking, exact source commits, package recipes, dependency locks, license handling, and Fedora/AlmaLinux package validation.
 

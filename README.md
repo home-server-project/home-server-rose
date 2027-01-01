@@ -74,7 +74,7 @@ Testing is the daily canary for the current Home Server Base and Rose package se
 | Hardware | Intel/AMD firmware and GPU support, fwupd, sensors, common USB/PCI utilities |
 | HCI only | KVM/QEMU, libvirt, Cockpit Machines, `virsh`, `virt-install`, VirtUI Manager, UEFI/TPM VM support |
 
-UPSide and VirtUI Manager package details are maintained in [Home Server Packages](https://github.com/home-server-project/home-server-packages). Homebrew integration is supplied by [uBlue Brew](https://github.com/ublue-os/brew).
+UPSide and VirtUI Manager package details are maintained in [Home Server Packages](https://github.com/home-server-project/packages). Homebrew integration is supplied by [uBlue Brew](https://github.com/ublue-os/brew).
 
 Both variants use the same general Home Server feature layer. HCI adds only the virtualization stack and tools that directly manage virtual machines.
 
@@ -94,7 +94,7 @@ The system uses a fixed **4 GiB zram swap device** and does not require a disk s
 
 Home Server Base 10 supplies the AlmaLinux 10 Minimal Plus parent and shared base behavior. Rose installs its additional AlmaLinux/EPEL packages and Home Server tooling during each rebuild.
 
-Normal x86-64-v3 builds keep the latest stable upstream mergerfs EL10 RPM path. x86-64-v2 builds consume the separately built and validated `mergerfs:stable-v2` artifact from [Home Server Packages](https://github.com/home-server-project/home-server-packages). UPSide and VirtUI Manager are also consumed from verified Home Server Packages stable artifacts. uBlue Brew is resolved from its current `:latest` image to an exact verified digest for each Rose build; Homebrew then updates itself normally through `brew update`.
+Normal x86-64-v3 builds keep the latest stable upstream mergerfs EL10 RPM path. x86-64-v2 builds consume the separately built and validated `mergerfs:stable-v2` artifact from [Home Server Packages](https://github.com/home-server-project/packages). UPSide and VirtUI Manager are also consumed from verified Home Server Packages stable artifacts. uBlue Brew is resolved from its current `:latest` image to an exact verified digest for each Rose build; Homebrew then updates itself normally through `brew update`.
 
 Critical server functionality is tested before publication. In particular:
 
@@ -150,7 +150,7 @@ Problems reproducible in the upstream AlmaLinux package, bootc component, Cockpi
 - [AlmaLinux bootc-images](https://github.com/AlmaLinux/bootc-images)
 - [bootc](https://github.com/bootc-dev/bootc)
 - [Home Server Gina](https://github.com/home-server-project/home-server-gina)
-- [Home Server Packages](https://github.com/home-server-project/home-server-packages)
+- [Home Server Packages](https://github.com/home-server-project/packages)
 - [uBlue Brew](https://github.com/ublue-os/brew)
 - [Homebrew](https://brew.sh/)
 - [Home Server Project](https://github.com/home-server-project)
