@@ -12,14 +12,14 @@ RUN git init . \
     && git archive 92e0108df1034207bcf7852c7747707d7da044ac pkg/lib | tar -x
 
 # v68 stores its upstream lockfile in the pinned node-cache gitlink.
-# npm 10 accepts this lockfile with platform-specific optional dependencies.
+# Extract only metadata, then npm ci installs the locked build dependencies.
 RUN git init /work/node-cache \
     && git -C /work/node-cache fetch --no-tags --depth=1 https://github.com/rhinstaller/node-cache.git 1a725c2d19e1bd6ed77702953fd7c97160a9a037 \
     && git -C /work/node-cache show FETCH_HEAD:.package.json > /work/node-cache-package.json \
     && cmp package.json /work/node-cache-package.json \
     && git -C /work/node-cache show FETCH_HEAD:.package-lock.json > package-lock.json \
     && printf '%s\n' 68 > VERSION.txt \
-    && npm exec --yes --package=npm@10.9.4 -- npm ci
+    && npm ci
 COPY installer/webui-overrides/rose.patch /work/rose.patch
 COPY installer/webui-overrides/src/ /work/anaconda-webui/src/
 COPY installer/tests/ /work/tests/
@@ -125,11 +125,13 @@ RUN ln -sfn /usr/lib/systemd/system/anaconda-shell@.service /usr/lib/systemd/sys
     && mkdir -p /usr/lib/systemd/logind.conf.d \
     && printf '%s\n' '[Login]' 'ReserveVT=2' > /usr/lib/systemd/logind.conf.d/anaconda-shell.conf
 
-# Installer hardware varies; include Anaconda stage2 discovery in the initramfs.
+# Anaconda mounts the ISO's live root through dracut. The bootc composefs
+# module requires sysroot.mount before that mount exists, blocking switch-root.
+# Omit it only from this installer initramfs. The target images are unchanged.
 RUN mkdir -p "$(realpath /root)" \
     && kernel=$(kernel-install list --json pretty | jq -er '.[] | select(.has_kernel == true) | .version') \
     && DRACUT_NO_XATTR=1 dracut --force --zstd --reproducible --no-hostonly \
-        --add "anaconda plymouth" --include /.buildstamp /.buildstamp \
+        --omit "bootc" --add "anaconda plymouth" --include /.buildstamp /.buildstamp \
         "/usr/lib/modules/${kernel}/initramfs.img" "${kernel}"
 
 # The temporary graphical installer runs as root and needs PipeWire available.
