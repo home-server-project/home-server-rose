@@ -7,11 +7,6 @@
 [![Stable build](https://github.com/home-server-project/home-server-rose/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/home-server-project/home-server-rose/actions/workflows/build.yml)
 [![Testing build](https://github.com/home-server-project/home-server-rose/actions/workflows/build-testing.yml/badge.svg?branch=testing)](https://github.com/home-server-project/home-server-rose/actions/workflows/build-testing.yml)
 
-> [!CAUTION]
-> **Rose is in active development. Use a disposable virtual machine with a blank virtual disk.**
->
-> Keep important disks disconnected. Rose is not ready for bare-metal or production use.
-
 Home Server Rose is a **bootc** server image built on [Home Server Base 10](https://github.com/home-server-project/home-server-base-10). It includes tools for storage, containers, networking and UPS monitoring. Choose **Rose HCI** if the server will also host virtual machines.
 
 ## Upstream foundation
@@ -37,18 +32,16 @@ Home Server Rose is an independent community project and is not affiliated with 
 
 ## Download the installer ISO
 
-One x86-64 ISO installs either stable edition. During installation, choose an edition and the CPU features available to your VM.
+One x86-64 ISO lets you install either Rose or Rose HCI. During installation, choose your edition and the CPU baseline your system supports.
 
 | CPU baseline | Standard server | HCI (virtualization) |
 | --- | --- | --- |
 | x86-64-v3 (default) | Rose `:10` | Rose HCI `:10` |
 | x86-64-v2 (compatibility) | Rose `:10-v2` | Rose HCI `:10-v2` |
 
-Choose v2 if the virtual CPU supports v2 but lacks v3 features. The installer checks registry access but does not test CPU compatibility.
+Choose v2 if your CPU supports v2 but lacks v3 features. The installer checks registry access but does not test CPU compatibility.
 
-- [Download the ISO and checksum from GitHub Actions](https://github.com/home-server-project/home-server-rose/actions/workflows/iso.yml)
-
-Open a successful run and download the `Home-Server-Rose-10-x86_64` artifact. [Verify the ISO](installer/README.md#verify-and-boot) before following the [installation steps](#installation).
+- [Download from SourceForge](https://sourceforge.net/projects/home-server-project/files/hsp-rose-installer.iso/download)
 
 ## Other Home Server Project OS
 
@@ -99,15 +92,15 @@ The project deliberately does **not** include Docker/Moby, ZFS or NVIDIA support
 
 ## Installation
 
-### Fresh install in a VM
+### Fresh install
 
-[Download the installer ISO](#download-the-installer-iso) and attach it to a disposable x86-64 VM. The [online installer](installer/README.md) needs internet access to download the selected stable image from `ghcr.io`. No registry login is required.
+[Download the installer ISO](#download-the-installer-iso) and create a bootable USB drive or attach the ISO to a virtual machine. The installer needs internet access to download the selected stable image from `ghcr.io`. No registry login is required.
 
-1. Boot **Install Home Server Rose 10**, choose your language and configure networking.
-2. Select the edition and CPU baseline. Running Rose inside a VM does not require HCI. Choose HCI if Rose itself will host VMs.
-3. Select the blank virtual disk. **Use entire disk erases all data on the selected disk.**
+1. Boot from the installation media and select **Install Home Server Rose 10**. Choose your language and configure networking.
+2. Select your edition and CPU baseline. Choose Rose HCI if the server will host virtual machines.
+3. Select the installation disk. Choosing **Use entire disk** erases all data on that disk.
 4. Create an administrator account and passphrase. Review the image, account and disk before starting installation.
-5. Keep the network connected until installation finishes. Eject the ISO, reboot and sign in.
+5. Keep the network connected until installation finishes. Remove the installation media, reboot and sign in.
 
 Check the installed image and administrator access with these commands.
 
