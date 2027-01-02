@@ -4,72 +4,78 @@
 
 # Home Server Rose
 
-[![stable](https://img.shields.io/github/actions/workflow/status/home-server-project/home-server-rose/build.yml?branch=main&label=stable)](https://github.com/home-server-project/home-server-rose/actions/workflows/build.yml)
-[![testing](https://img.shields.io/github/actions/workflow/status/home-server-project/home-server-rose/build-testing.yml?branch=testing&label=testing)](https://github.com/home-server-project/home-server-rose/actions/workflows/build-testing.yml)
+[![Stable build](https://github.com/home-server-project/home-server-rose/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/home-server-project/home-server-rose/actions/workflows/build.yml)
+[![Testing build](https://github.com/home-server-project/home-server-rose/actions/workflows/build-testing.yml/badge.svg?branch=testing)](https://github.com/home-server-project/home-server-rose/actions/workflows/build-testing.yml)
 
 > [!CAUTION]
-> **This project is in active development. Do not use these images on a production or real home server yet.**
+> **Rose is in active development. Use a disposable virtual machine with a blank virtual disk.**
 >
-> VM testing is welcome. Bare-metal and production-readiness testing will come later.
+> Keep important disks disconnected. Rose is not ready for bare-metal or production use.
 
-Home Server Rose is an independent Home Server Project **bootc** server image built on [Home Server Base 10](https://github.com/home-server-project/home-server-base-10), with a focused home-server tooling and configuration layer added on top.
+Home Server Rose is a **bootc** server image built on [Home Server Base 10](https://github.com/home-server-project/home-server-base-10). It includes tools for storage, containers, networking and UPS monitoring. Choose **Rose HCI** if the server will also host virtual machines.
 
-## Install Rose in a VM
+## Upstream foundation
 
-The [online installer](installer/README.md) downloads a stable Rose or Rose HCI image from GitHub Container Registry. Use a disposable x86-64 VM with Internet access and a blank virtual disk. **Use entire disk erases the selected disk.**
-
-1. Download the ISO and checksum from a successful [ISO workflow run](https://github.com/home-server-project/home-server-rose/actions/workflows/iso.yml) and [verify the download](installer/README.md#verify-and-boot).
-2. Boot the ISO, configure networking and select the edition and CPU baseline from the table below. Choose HCI if Rose will host virtual machines.
-3. Select the installation disk and create your own administrator username and passphrase. Check the account and disk on the review screen before installing.
-4. Eject the ISO, reboot and sign in at the console with the credentials you chose.
-
-## Foundation
-
-Rose uses the following image chain:
+[AlmaLinux 10](https://almalinux.org/) provides the Enterprise Linux kernel and core packages. Home Server Base 10 builds the shared Minimal Plus bootc image. Rose adds the home-server tools, configuration and health checks.
 
 ```text
 AlmaLinux 10
-     |
-     v
+      |
+      v
 Home Server Base 10
-     |
-     v
+      |
+      v
 Home Server Rose
-     |
-     +---- Home Server Rose HCI
-            + KVM/QEMU/libvirt
-            + Cockpit Machines
-            + VirtUI Manager
+      |
+      +---- Home Server Rose HCI
+             + KVM/QEMU/libvirt
+             + Cockpit Machines
+             + VirtUI Manager
 ```
-
-AlmaLinux provides the upstream Enterprise Linux kernel and core operating-system packages. Home Server Base 10 owns the shared AlmaLinux 10 Minimal Plus bootc foundation and generic base behavior. Rose owns the home-server-specific tooling, configuration, health checks and release policy.
 
 Home Server Rose is an independent community project and is not affiliated with or endorsed by the AlmaLinux OS Foundation.
 
+## Download the installer ISO
+
+One x86-64 ISO installs either stable edition. During installation, choose an edition and the CPU features available to your VM.
+
+| CPU baseline | Standard server | HCI (virtualization) |
+| --- | --- | --- |
+| x86-64-v3 (default) | Rose `:10` | Rose HCI `:10` |
+| x86-64-v2 (compatibility) | Rose `:10-v2` | Rose HCI `:10-v2` |
+
+Choose v2 if the virtual CPU supports v2 but lacks v3 features. The installer checks registry access but does not test CPU compatibility.
+
+- [Download the ISO and checksum from GitHub Actions](https://github.com/home-server-project/home-server-rose/actions/workflows/iso.yml)
+
+Open a successful run and download the `Home-Server-Rose-10-x86_64` artifact. [Verify the ISO](installer/README.md#verify-and-boot) before following the [installation steps](#installation).
+
 ## Other Home Server Project OS
 
-Prefer a Fedora CoreOS / Universal Blue uCore foundation with a **newer LTS kernel**? See [Home Server Gina](https://github.com/home-server-project/home-server-gina).
+Prefer Fedora CoreOS and Universal Blue uCore with a newer LTS kernel? See [Home Server Gina](https://github.com/home-server-project/home-server-gina).
 
-- **Rose** — Home Server Base 10 / AlmaLinux 10 Enterprise Linux foundation
-- **Gina** — Fedora CoreOS + Universal Blue uCore LTS foundation
+- **Rose** — AlmaLinux 10 and Home Server Base 10, with a broader set of built-in storage and administration tools
+- **Gina** — Fedora CoreOS and Universal Blue uCore LTS, with a smaller set of added host tools
 
 ## Images
 
+Rose publishes a standard image and an HCI image for each CPU baseline.
+
 | Variant | CPU baseline | Stable image | Purpose |
 |---|---|---|---|
-| Home Server Rose | x86-64-v3 | `ghcr.io/home-server-project/home-server-rose:10` | Full home-server host without virtualization stack |
-| Home Server Rose | x86-64-v2 | `ghcr.io/home-server-project/home-server-rose:10-v2` | Compatibility CPU baseline of the same product |
-| Home Server Rose HCI | x86-64-v3 | `ghcr.io/home-server-project/home-server-rose-hci:10` | Same host plus KVM/QEMU/libvirt and VM-management tooling |
-| Home Server Rose HCI | x86-64-v2 | `ghcr.io/home-server-project/home-server-rose-hci:10-v2` | Compatibility CPU baseline of the HCI product |
+| Home Server Rose | x86-64-v3 | `ghcr.io/home-server-project/home-server-rose:10` | Storage, containers and administration |
+| Home Server Rose | x86-64-v2 | `ghcr.io/home-server-project/home-server-rose:10-v2` | Standard server for v2 CPUs |
+| Home Server Rose HCI | x86-64-v3 | `ghcr.io/home-server-project/home-server-rose-hci:10` | Standard server plus KVM, QEMU, libvirt and VM management |
+| Home Server Rose HCI | x86-64-v2 | `ghcr.io/home-server-project/home-server-rose-hci:10-v2` | HCI server for v2 CPUs |
 
 ### Release channels
 
-| Channel | Moving tag | Source branch | Schedule |
+| Channel | Moving tag | Source branch | Build trigger |
 |---|---|---|---|
-| Stable | `:10` / `:10-v2` | `main` | Friday 15:30 UTC |
-| Testing | `:testing` / `:testing-v2` | `testing` | Daily 14:30 UTC |
+| Stable | `:10` / `:10-v2` | `main` | Fridays at 15:30 UTC or manual run |
+| Testing | `:testing` / `:testing-v2` | `testing` | Daily at 14:30 UTC, relevant pushes to `testing`, or manual run |
 
-Testing is the daily canary for the current Home Server Base and Rose package set. Stable performs its own complete validation before publication and does not depend on the status of a particular Testing workflow run.
+Testing checks the current Home Server Base and Rose packages daily. Stable runs its own validation before publication.
 
 ## What is included
 
@@ -91,7 +97,28 @@ Applications such as Jellyfin, Vaultwarden, databases, media automation, monitor
 
 The project deliberately does **not** include Docker/Moby, ZFS or NVIDIA support in the current scope.
 
-## Administrative access
+## Installation
+
+### Fresh install in a VM
+
+[Download the installer ISO](#download-the-installer-iso) and attach it to a disposable x86-64 VM. The [online installer](installer/README.md) needs internet access to download the selected stable image from `ghcr.io`. No registry login is required.
+
+1. Boot **Install Home Server Rose 10**, choose your language and configure networking.
+2. Select the edition and CPU baseline. Running Rose inside a VM does not require HCI. Choose HCI if Rose itself will host VMs.
+3. Select the blank virtual disk. **Use entire disk erases all data on the selected disk.**
+4. Create an administrator account and passphrase. Review the image, account and disk before starting installation.
+5. Keep the network connected until installation finishes. Eject the ISO, reboot and sign in.
+
+Check the installed image and administrator access with these commands.
+
+```sh
+sudo bootc status
+sudo -n id -u
+```
+
+The image should match your selection in the [images table](#images). The second command should print `0`.
+
+### Administrative access
 
 Home Server Rose follows the passwordless administrator pattern used by Fedora CoreOS/uCore. Users in the standard `wheel` group can use `sudo` without an additional password prompt.
 
@@ -152,8 +179,16 @@ Open an issue in this repository when the problem is caused by something Home Se
 
 Problems reproducible in the upstream AlmaLinux package, bootc component, Cockpit component or another upstream project should be reported to the project that maintains that component.
 
+## Architectures
+
+Rose publishes x86-64 (amd64) images for the x86-64-v3 and x86-64-v2 CPU baselines.
+
 ## Upstream and references
 
+<details>
+<summary><strong>Project and upstream links</strong></summary>
+
+- [Home Server Rose installer](installer/README.md)
 - [Home Server Base 10](https://github.com/home-server-project/home-server-base-10)
 - [AlmaLinux OS](https://almalinux.org/)
 - [AlmaLinux bootc-images](https://github.com/AlmaLinux/bootc-images)
@@ -164,8 +199,10 @@ Problems reproducible in the upstream AlmaLinux package, bootc component, Cockpi
 - [Homebrew](https://brew.sh/)
 - [Home Server Project](https://github.com/home-server-project)
 
+</details>
+
 See [`UPSTREAM.md`](UPSTREAM.md) for detailed upstream attribution and relationship information.
 
 ## License
 
-Apache-2.0. Third-party software included in the images retains its own upstream license.
+Apache-2.0. Third-party software included in the images retains its own upstream license. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for details.
